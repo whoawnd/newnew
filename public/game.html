@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shadow Land - 게임</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+
+  <!-- 상단 HUD 바 -->
+  <div class="hud-bar">
+    <div class="hud-left">
+      <span class="hud-title">SHADOW LAND</span>
+      <span class="hud-room">방: <strong id="hudRoomId">-</strong></span>
+    </div>
+    <div class="hud-center">
+      <div class="turn-display">
+        <span class="turn-label">턴</span>
+        <span class="turn-number" id="hudTurn">1</span>
+      </div>
+      <div class="timer-display" id="timerDisplay">
+        <div class="timer-bar-bg">
+          <div class="timer-bar-fill" id="timerBarFill"></div>
+        </div>
+        <span class="timer-text" id="timerText">60</span>
+      </div>
+      <div class="turn-progress">
+        <span id="turnProgressText">0/0 완료</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="my-role-badge" id="myRoleBadge">
+        <span class="role-dot" id="myRoleDot"></span>
+        <span id="myRoleName">-</span>
+      </div>
+      <div class="my-hp-bar">
+        <div class="hp-label"><i class="fas fa-heart"></i> <span id="myHpText">100/100</span></div>
+        <div class="hp-bar-bg"><div class="hp-bar-fill" id="myHpFill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 게임 본체 -->
+  <div class="game-body">
+
+    <!-- 왼쪽: 맵 영역 (70%) -->
+    <div class="map-section">
+      <div class="map-header">
+        <h2 class="map-title"><i class="fas fa-map"></i> 섀도우 랜드</h2>
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot closed"></span>붕괴 구역</span>
+          <span class="legend-item"><span class="legend-dot warning"></span>붕괴 경고</span>
+          <span class="legend-item"><span class="legend-dot camera"></span>카메라</span>
+        </div>
+      </div>
+      <div class="map-grid-wrapper">
+        <div class="map-grid" id="mapGrid">
+          <!-- 15개 구역 동적 생성 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 컨트롤 패널 (30%) -->
+    <div class="control-panel">
+
+      <!-- 내 캐릭터 정보 -->
+      <div class="panel-card character-card" id="characterCard">
+        <div class="card-header">
+          <i class="fas fa-user-circle"></i> 내 캐릭터
+          <span class="zone-badge" id="myZoneBadge">-</span>
+        </div>
+        <div class="character-info">
+          <div class="char-avatar" id="charAvatar">
+            <img id="charAvatarImg" src="" alt="캐릭터">
+            <div class="char-boost-indicator" id="boostIndicator" style="display:none">
+              <i class="fas fa-arrow-up"></i> 부스트!
+            </div>
+          </div>
+          <div class="char-stats">
+            <div class="stat-row">
+              <span class="stat-icon atk"><i class="fas fa-sword"></i></span>
+              <span class="stat-name">공격력</span>
+              <div class="stat-bar-bg"><div class="stat-bar-fill atk" id="statAtk"></div></div>
+              <span class="stat-val" id="statAtkVal">10</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-icon def"><i class="fas fa-shield-alt"></i></span>
+              <span class="stat-name">방어력</span>
+              <div class="stat-bar-bg"><div class="stat-bar-fill def" id="statDef"></div></div>
+              <span class="stat-val" id="statDefVal">10</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-icon heal"><i class="fas fa-heartbeat"></i></span>
+              <span class="stat-name">치유력</span>
+              <div class="stat-bar-bg"><div class="stat-bar-fill heal" id="statHeal"></div></div>
+              <span class="stat-val" id="statHealVal">10</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 현재 구역 정보 -->
+      <div class="panel-card zone-card" id="zoneCard">
+        <div class="card-header"><i class="fas fa-map-marker-alt"></i> 현재 구역</div>
+        <div class="zone-info" id="zoneInfo">
+          <div class="zone-name-big" id="zoneNameBig">-</div>
+          <div class="zone-desc" id="zoneDesc"></div>
+          <div class="zone-contents">
+            <div class="zone-monsters" id="zoneMonsters"></div>
+            <div class="zone-gimmicks" id="zoneGimmicks"></div>
+            <div class="zone-players" id="zonePlayers"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 행동 버튼 패널 -->
+      <div class="panel-card action-card">
+        <div class="card-header"><i class="fas fa-hand-point-up"></i> 행동 선택</div>
+        <div class="action-buttons" id="actionButtons">
+          <button class="action-btn move-btn" id="btnMove" onclick="game.selectAction('move')">
+            <i class="fas fa-walking"></i>
+            <span>이동</span>
+          </button>
+          <button class="action-btn fight-btn" id="btnFight" onclick="game.selectAction('fight')">
+            <i class="fas fa-fist-raised"></i>
+            <span>전투</span>
+          </button>
+          <button class="action-btn gimmick-btn" id="btnGimmick" onclick="game.selectAction('gimmick')">
+            <i class="fas fa-magic"></i>
+            <span>기믹</span>
+          </button>
+          <button class="action-btn ping-btn" id="btnPing" onclick="game.selectAction('ping')">
+            <i class="fas fa-broadcast-tower"></i>
+            <span>핑</span>
+          </button>
+          <button class="action-btn camera-btn hidden" id="btnCamera" onclick="game.selectAction('camera')">
+            <i class="fas fa-video"></i>
+            <span>카메라</span>
+          </button>
+        </div>
+
+        <!-- 행동 세부 패널들 -->
+        <div class="action-detail hidden" id="actionDetailMove">
+          <p class="detail-hint"><i class="fas fa-arrow-right"></i> 이동할 구역을 맵에서 클릭하세요</p>
+          <button class="btn-cancel" onclick="game.cancelAction()">취소</button>
+        </div>
+
+        <div class="action-detail hidden" id="actionDetailFight">
+          <p class="detail-hint"><i class="fas fa-crosshairs"></i> 현재 구역의 몬스터를 선택하세요</p>
+          <div id="fightTargetList" class="target-list"></div>
+          <button class="btn-cancel" onclick="game.cancelAction()">취소</button>
+        </div>
+
+        <div class="action-detail hidden" id="actionDetailGimmick">
+          <p class="detail-hint"><i class="fas fa-star"></i> 현재 구역의 기믹을 선택하세요</p>
+          <div id="gimmickTargetList" class="target-list"></div>
+          <button class="btn-cancel" onclick="game.cancelAction()">취소</button>
+        </div>
+
+        <div class="action-detail hidden" id="actionDetailPing">
+          <p class="detail-hint"><i class="fas fa-map-pin"></i> 핑을 보낼 구역을 맵에서 클릭하세요</p>
+          <input type="text" id="pingMessage" placeholder="메시지 입력 (선택사항)" maxlength="50">
+          <button class="btn-cancel" onclick="game.cancelAction()">취소</button>
+        </div>
+
+        <div class="action-detail hidden" id="actionDetailCamera">
+          <p class="detail-hint"><i class="fas fa-camera"></i> 카메라를 설치할 구역을 맵에서 클릭하세요</p>
+          <div class="camera-count">
+            설치 가능: <span id="cameraCountLeft">3</span>/3
+          </div>
+          <button class="btn-cancel" onclick="game.cancelAction()">취소</button>
+        </div>
+      </div>
+
+      <!-- 턴 완료 버튼 -->
+      <div class="turn-complete-area">
+        <div class="action-selected-display" id="actionSelectedDisplay">
+          <i class="fas fa-hourglass-half"></i> 행동을 선택하세요
+        </div>
+        <button class="btn-turn-complete" id="btnTurnComplete" onclick="game.completeTurn()">
+          <i class="fas fa-check-double"></i>
+          <span>턴 완료</span>
+        </button>
+      </div>
+
+      <!-- 이벤트 로그 -->
+      <div class="panel-card log-card">
+        <div class="card-header">
+          <i class="fas fa-scroll"></i> 이벤트 로그
+          <button class="btn-clear-log" onclick="ui.clearLog()"><i class="fas fa-trash"></i></button>
+        </div>
+        <div class="event-log" id="eventLog"></div>
+      </div>
+
+      <!-- 채팅 탭 -->
+      <div class="panel-card chat-card">
+        <div class="card-header chat-tabs">
+          <button class="tab-btn active" id="tabPublic" onclick="ui.switchChatTab('public')">
+            <i class="fas fa-globe"></i> 전체
+          </button>
+          <button class="tab-btn" id="tabTeam" onclick="ui.switchChatTab('team')">
+            <i class="fas fa-users"></i> 팀
+          </button>
+        </div>
+        <div class="chat-messages game-chat" id="gameChatMessages"></div>
+        <div class="chat-input-row">
+          <input type="text" id="gameChatInput" placeholder="메시지..." maxlength="200"
+                 onkeydown="if(event.key==='Enter') game.sendChat()">
+          <button class="btn-send" onclick="game.sendChat()">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 플레이어 목록 오버레이 (토글) -->
+  <div class="players-overlay" id="playersOverlay">
+    <button class="overlay-toggle" onclick="ui.togglePlayersOverlay()">
+      <i class="fas fa-users"></i>
+      <span id="aliveCount">0</span>
+    </button>
+    <div class="players-list-popup hidden" id="playersListPopup">
+      <h3><i class="fas fa-users"></i> 플레이어 현황</h3>
+      <div id="playersList"></div>
+    </div>
+  </div>
+
+  <!-- 핑 알림 팝업 -->
+  <div class="ping-popup hidden" id="pingPopup">
+    <div class="ping-popup-inner">
+      <div class="ping-icon"><i class="fas fa-broadcast-tower"></i></div>
+      <div class="ping-content">
+        <div class="ping-from" id="pingFrom">-</div>
+        <div class="ping-message" id="pingMessage2">-</div>
+      </div>
+      <button class="ping-close" onclick="ui.closePingPopup()"><i class="fas fa-times"></i></button>
+    </div>
+  </div>
+
+  <!-- 게임 오버 화면 -->
+  <div class="game-over-overlay hidden" id="gameOverOverlay">
+    <div class="game-over-box">
+      <div class="game-over-icon" id="gameOverIcon">🏆</div>
+      <h1 class="game-over-title" id="gameOverTitle">게임 종료</h1>
+      <p class="game-over-result" id="gameOverResult"></p>
+      <div class="game-over-events" id="gameOverEvents"></div>
+      <button class="btn btn-primary btn-lg" onclick="window.location.href='/'">
+        <i class="fas fa-home"></i> 로비로 돌아가기
+      </button>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
